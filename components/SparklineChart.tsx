@@ -12,6 +12,7 @@ import type { TimeSeriesPoint } from "@/lib/calculations";
 
 type SparklineChartProps = {
   data: TimeSeriesPoint[];
+  forecastData?: TimeSeriesPoint[];
   color?: string;
   days?: number;
   chartType?: "linear" | "stepAfter";
@@ -19,6 +20,7 @@ type SparklineChartProps = {
 
 export function SparklineChart({
   data,
+  forecastData = [],
   color = "#38bdf8",
   days,
   chartType = "linear",
@@ -38,11 +40,41 @@ export function SparklineChart({
   const periodData = startDate
     ? validData.filter((point) => point.date >= startDate)
     : validData.slice(-60);
-  const chartData = periodData
-    .map((point) => ({
-      date: point.date.slice(5),
-      value: Number(point.value?.toFixed(3)),
-    }));
+  const periodStartDate = periodData[0]?.date ?? startDate;
+  const periodForecastData = forecastData
+    .filter((point) => point.value != null)
+    .filter((point) => !periodStartDate || point.date >= periodStartDate)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const byDate = new Map<
+    string,
+    { date: string; value?: number; forecast?: number }
+  >();
+
+  for (const point of periodData) {
+    if (point.value == null) {
+      continue;
+    }
+
+    byDate.set(point.date, {
+      ...(byDate.get(point.date) ?? { date: point.date.slice(5) }),
+      value: Number(point.value.toFixed(3)),
+    });
+  }
+
+  for (const point of periodForecastData) {
+    if (point.value == null) {
+      continue;
+    }
+
+    byDate.set(point.date, {
+      ...(byDate.get(point.date) ?? { date: point.date.slice(5) }),
+      forecast: Number(point.value.toFixed(3)),
+    });
+  }
+
+  const chartData = [...byDate.entries()]
+    .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+    .map(([, point]) => point);
 
   return (
     <div className="h-16 w-full">
@@ -69,6 +101,17 @@ export function SparklineChart({
             dot={false}
             isAnimationActive={false}
           />
+          {periodForecastData.length > 0 ? (
+            <Line
+              type={chartType}
+              dataKey="forecast"
+              stroke="#f87171"
+              strokeDasharray="4 4"
+              strokeWidth={2}
+              dot={false}
+              isAnimationActive={false}
+            />
+          ) : null}
         </LineChart>
       </ResponsiveContainer>
     </div>

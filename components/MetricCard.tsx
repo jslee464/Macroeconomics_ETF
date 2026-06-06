@@ -15,6 +15,7 @@ type MetricCardProps = {
   changeSuffix: string;
   changeDecimals?: number;
   series: TimeSeriesPoint[];
+  forecastSeries?: TimeSeriesPoint[];
   chartDays?: number;
   chartType?: "linear" | "stepAfter";
   explanation?: string;
@@ -44,6 +45,7 @@ export function MetricCard({
   changeSuffix,
   changeDecimals = 2,
   series,
+  forecastSeries = [],
   chartDays,
   chartType,
   explanation,
@@ -92,11 +94,18 @@ export function MetricCard({
       <div className="mt-4">
         <Sparkline
           data={series}
+          forecastData={forecastSeries}
           color={chartColor}
           days={chartDays}
           chartType={chartType}
         />
       </div>
+      {forecastSeries.length > 0 ? (
+        <div className="mt-2 flex items-center gap-2 text-xs text-slate-400">
+          <span className="h-0 w-5 border-t-2 border-dashed border-rose-400" />
+          Investing.com consensus forecast
+        </div>
+      ) : null}
       {explanation ? (
         <p className="mt-4 whitespace-pre-line border-t border-slate-800 pt-3 text-sm leading-6 text-slate-300">
           {explanation}

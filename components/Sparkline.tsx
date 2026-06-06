@@ -5,6 +5,7 @@ import type { TimeSeriesPoint } from "@/lib/calculations";
 
 type SparklineProps = {
   data: TimeSeriesPoint[];
+  forecastData?: TimeSeriesPoint[];
   color?: string;
   days?: number;
   chartType?: "linear" | "stepAfter";

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   PERIODS,
   type ChangeSet,
@@ -20,6 +20,7 @@ type PeriodCardItem = {
   changeSuffix: string;
   changeDecimals?: number;
   series: TimeSeriesPoint[];
+  forecastSeries?: TimeSeriesPoint[];
   chartType?: "linear" | "stepAfter";
   explanation?: string;
   source?: string;
@@ -30,21 +31,35 @@ type PeriodCardItem = {
 type PeriodCardGridProps = {
   items: PeriodCardItem[];
   columnsClassName: string;
+  periodKeys?: PeriodKey[];
 };
 
-export function PeriodCardGrid({ items, columnsClassName }: PeriodCardGridProps) {
-  const [period, setPeriod] = useState<PeriodKey>("oneMonth");
-  const selectedPeriod = PERIODS.find((item) => item.key === period) ?? PERIODS[0];
+export function PeriodCardGrid({
+  items,
+  columnsClassName,
+  periodKeys,
+}: PeriodCardGridProps) {
+  const periodControlName = useId();
+  const availablePeriods =
+    periodKeys && periodKeys.length > 0
+      ? PERIODS.filter((item) => periodKeys.includes(item.key))
+      : PERIODS;
+  const initialPeriod = availablePeriods[0] ?? PERIODS[0];
+  const [period, setPeriod] = useState<PeriodKey>(initialPeriod.key);
+  const selectedPeriod =
+    availablePeriods.find((item) => item.key === period) ?? initialPeriod;
+  const selectedPeriodIndex = availablePeriods.findIndex(
+    (item) => item.key === selectedPeriod.key,
+  );
   const comparisonPeriod =
-    period === "threeMonth"
-      ? PERIODS.find((item) => item.key === "oneMonth") ?? PERIODS[0]
-      : PERIODS.find((item) => item.key === "threeMonth") ?? PERIODS[1];
+    availablePeriods[selectedPeriodIndex === 0 ? 1 : selectedPeriodIndex - 1] ??
+    selectedPeriod;
 
   return (
     <div>
       <fieldset className="mb-5 flex flex-wrap items-center gap-2">
         <legend className="mr-2 text-sm font-medium text-slate-300">Change period</legend>
-        {PERIODS.map((item) => (
+        {availablePeriods.map((item) => (
           <label
             key={item.key}
             className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm transition ${
@@ -55,7 +70,7 @@ export function PeriodCardGrid({ items, columnsClassName }: PeriodCardGridProps)
           >
             <input
               type="radio"
-              name="period"
+              name={periodControlName}
               value={item.key}
               checked={period === item.key}
               onChange={() => setPeriod(item.key)}
@@ -81,6 +96,7 @@ export function PeriodCardGrid({ items, columnsClassName }: PeriodCardGridProps)
             changeSuffix={item.changeSuffix}
             changeDecimals={item.changeDecimals}
             series={item.series}
+            forecastSeries={item.forecastSeries}
             chartDays={selectedPeriod.days}
             chartType={item.chartType}
             explanation={item.explanation}

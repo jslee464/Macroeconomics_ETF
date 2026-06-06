@@ -118,5 +118,8 @@ export function formatNumber(value: number | null, suffix = "", decimals = 2) {
     return "N/A";
   }
 
-  return `${value.toFixed(decimals)}${suffix}`;
+  return `${new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: decimals,
+    minimumFractionDigits: decimals,
+  }).format(value)}${suffix}`;
 }
